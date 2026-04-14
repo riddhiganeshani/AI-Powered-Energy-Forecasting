@@ -1,6 +1,18 @@
-A production-style ML system that forecasts residential electricity consumption using **Random Forest regression** with 21 engineered time-series features. Designed to simulate smart city energy management and climate tech applications.
+# ⚡ AI-Powered Energy Consumption Forecasting System
+
+![Python](https://img.shields.io/badge/Python-3.10-3776ab?style=flat-square&logo=python&logoColor=white)
+![Scikit-learn](https://img.shields.io/badge/Scikit--learn-1.3-f7931e?style=flat-square&logo=scikit-learn&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-2.1-150458?style=flat-square&logo=pandas&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)
+![R²](https://img.shields.io/badge/R²%20Score-0.9625-success?style=flat-square)
+![Status](https://img.shields.io/badge/Status-Complete-brightgreen?style=flat-square)
+
+> A production-style ML system that forecasts residential electricity consumption using **Random Forest regression** with 21 engineered time-series features. Designed to simulate smart city energy management and climate tech applications.
+
+---
 
 ## 📌 Overview
+
 This project builds an end-to-end AI pipeline that:
 - Ingests 3 years of synthetic hourly energy data (26,000+ records)
 - Engineers 21 predictive features including lag values, rolling statistics, and cyclical time encodings
@@ -8,13 +20,18 @@ This project builds an end-to-end AI pipeline that:
 - Generates 48-hour recursive forecasts
 - Outputs professional dark-theme visualizations
 - Serves an interactive browser dashboard
-- 
+
+---
+
 ## 🔍 Problem Statement
+
 Electricity companies waste millions annually due to inaccurate demand forecasting:
 - **Over-production** → wasted fuel + CO₂ emissions
 - **Under-production** → grid failures, blackouts
 
 This project demonstrates how AI can predict hourly energy consumption from historical patterns, enabling utilities to optimize generation and reduce costs.
+
+---
 
 ## 🏭 Industry Relevance
 
@@ -26,6 +43,7 @@ This project demonstrates how AI can predict hourly energy consumption from hist
 | ☀️ Renewable Energy | Match solar/wind output to forecasted demand |
 | ⚡ Electricity Boards | Optimize generation capacity, reduce reserve costs |
 
+---
 
 ## 🛠 Tech Stack
 
@@ -36,8 +54,9 @@ This project demonstrates how AI can predict hourly energy consumption from hist
 | Machine Learning | Scikit-learn 1.3 (RandomForestRegressor) |
 | Visualization | Matplotlib 3.7, Seaborn 0.12 |
 | Model Persistence | Joblib 1.3 |
-| Dashboard | HTML5 + Chart.js
+| Dashboard | HTML5 + Chart.js |
 
+---
 
 ## 📊 Dataset
 
@@ -50,8 +69,11 @@ This project demonstrates how AI can predict hourly energy consumption from hist
 
 > For real data: [UCI Household Power Consumption](https://archive.ics.uci.edu/ml/datasets/Individual+household+electric+power+consumption)
 
+---
 
 ## 🏗 Architecture
+
+```
 Raw CSV Data (26K rows)
       ↓
 Preprocessing (clean nulls, IQR clipping)
@@ -67,8 +89,13 @@ Evaluation (RMSE · MAE · R² · MAPE)
 48-Hour Recursive Forecast
       ↓
 Visualizations (5 dark-theme charts) + Browser Dashboard
+```
+
+---
 
 ## 📁 Project Structure
+
+```
 AI-Energy-Forecasting/
 ├── data/
 │   ├── raw/energy_data.csv         ← synthetic dataset
@@ -89,9 +116,13 @@ AI-Energy-Forecasting/
 ├── dashboard/index.html             ← interactive browser UI
 ├── main.py                          ← single entry point
 └── requirements.txt
+```
 
+---
 
 ## ⚙️ Installation & Running
+
+```bash
 # 1. Clone the repository
 git clone https://github.com/YOUR_USERNAME/ai-energy-consumption-forecasting
 cd ai-energy-consumption-forecasting
@@ -109,6 +140,9 @@ python main.py
 
 # 5. Open the dashboard
 # Open dashboard/index.html in your browser
+```
+
+---
 
 ## 📈 Results
 
@@ -142,6 +176,7 @@ python main.py
 
 > **Interactive Dashboard**: Open `dashboard/index.html` for live charts
 
+---
 
 ## 🎓 Learning Outcomes
 
@@ -154,6 +189,12 @@ python main.py
 - Professional Python project structure
 - Dark-theme data visualization
 
+---
+
 ## 📄 License
 
 MIT License — free to use, modify, and distribute.
+
+---
+
+*Built as a student portfolio project demonstrating industry-aligned ML engineering practices.*
