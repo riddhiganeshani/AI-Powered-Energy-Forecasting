@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ AI Energy Forecasting — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg0: #060810;
+  --bg1: #0b0f1a;
+  --bg2: #111827;
+  --bg3: #1a2235;
+  --border: rgba(99,179,237,0.12);
+  --border2: rgba(99,179,237,0.22);
+  --teal: #2dd4bf;
+  --blue: #60a5fa;
+  --amber: #fbbf24;
+  --green: #4ade80;
+  --red: #f87171;
+  --purple: #a78bfa;
+  --orange: #fb923c;
+  --text1: #f0f6ff;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --font-display: 'Outfit', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg0);
+  color: var(--text1);
+  font-family: var(--font-display);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Animated background grid ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(45,212,191,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45,212,191,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Glow orbs ── */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+  z-index: 0;
+  animation: orbFloat 12s ease-in-out infinite;
+}
+.orb1 { width: 500px; height: 500px; background: rgba(45,212,191,0.06); top: -150px; left: -150px; animation-delay: 0s; }
+.orb2 { width: 400px; height: 400px; background: rgba(96,165,250,0.05); bottom: -100px; right: -100px; animation-delay: -6s; }
+.orb3 { width: 300px; height: 300px; background: rgba(167,139,250,0.04); top: 40%; left: 50%; animation-delay: -3s; }
+@keyframes orbFloat { 0%,100%{transform:translate(0,0)} 50%{transform:translate(30px,-30px)} }
+
+/* ── Layout ── */
+.wrapper { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 0 24px 60px; }
+
+/* ── Header ── */
+header {
+  padding: 32px 0 28px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.header-left { display: flex; align-items: center; gap: 16px; }
+.logo-icon {
+  width: 52px; height: 52px;
+  background: linear-gradient(135deg, #0d4f3c, #1a6b52);
+  border: 1px solid rgba(45,212,191,0.3);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  box-shadow: 0 0 24px rgba(45,212,191,0.15), inset 0 1px 0 rgba(255,255,255,0.08);
+  position: relative; overflow: hidden;
+}
+.logo-icon::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.06), transparent);
+}
+.header-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+.header-title span { color: var(--teal); }
+.header-sub { font-size: 12px; color: var(--text2); font-weight: 400; margin-top: 2px; letter-spacing: 0.3px; }
+.header-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge {
+  font-size: 10px; font-weight: 600; padding: 4px 10px;
+  border-radius: 20px; letter-spacing: 0.5px;
+  border: 1px solid; text-transform: uppercase;
+}
+.badge-teal { background: rgba(45,212,191,0.08); border-color: rgba(45,212,191,0.3); color: var(--teal); }
+.badge-blue { background: rgba(96,165,250,0.08); border-color: rgba(96,165,250,0.3); color: var(--blue); }
+.badge-green { background: rgba(74,222,128,0.08); border-color: rgba(74,222,128,0.3); color: var(--green); }
+.badge-amber { background: rgba(251,191,36,0.08); border-color: rgba(251,191,36,0.3); color: var(--amber); }
+.badge-purple { background: rgba(167,139,250,0.08); border-color: rgba(167,139,250,0.3); color: var(--purple); }
+.live-dot {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--green); font-weight: 600;
+}
+.live-dot::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s ease-in-out infinite;
+  box-shadow: 0 0 8px var(--green);
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── Section label ── */
+.section-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--text3); margin: 36px 0 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-label::after { content:''; flex:1; height:1px; background: var(--border); }
+
+/* ── Metric cards ── */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+.metric-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 24px;
+  position: relative; overflow: hidden;
+  transition: transform .2s, border-color .2s, box-shadow .2s;
+  cursor: default;
+}
+.metric-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border2);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.metric-card::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  border-radius: 16px 16px 0 0;
+}
+.mc-r2::before { background: linear-gradient(90deg, var(--green), var(--teal)); }
+.mc-rmse::before { background: linear-gradient(90deg, var(--blue), var(--purple)); }
+.mc-mae::before { background: linear-gradient(90deg, var(--amber), var(--orange)); }
+.mc-mape::before { background: linear-gradient(90deg, var(--purple), var(--blue)); }
+.mc-records::before { background: linear-gradient(90deg, var(--teal), var(--green)); }
+.mc-fcast::before { background: linear-gradient(90deg, var(--orange), var(--amber)); }
+
+.metric-icon {
+  font-size: 22px; margin-bottom: 12px; display: block;
+  filter: drop-shadow(0 0 8px currentColor);
+}
+.metric-label { font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.metric-value { font-size: 32px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
+.metric-value.teal { color: var(--teal); }
+.metric-value.blue { color: var(--blue); }
+.metric-value.amber { color: var(--amber); }
+.metric-value.purple { color: var(--purple); }
+.metric-value.green { color: var(--green); }
+.metric-value.orange { color: var(--orange); }
+.metric-sub { font-size: 11px; color: var(--text3); margin-top: 6px; }
+.metric-bar { height: 3px; background: var(--bg3); border-radius: 3px; margin-top: 12px; overflow: hidden; }
+.metric-bar-fill { height: 100%; border-radius: 3px; transition: width 1.5s ease; }
+
+/* ── Chart cards ── */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.charts-grid.wide { grid-template-columns: 1fr; }
+.charts-grid.tri { grid-template-columns: 2fr 1fr; }
+
+@media (max-width: 900px) {
+  .charts-grid, .charts-grid.tri { grid-template-columns: 1fr; }
+}
+
+.chart-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  position: relative; overflow: hidden;
+  transition: border-color .2s;
+}
+.chart-card:hover { border-color: var(--border2); }
+.chart-card::after {
+  content: ''; position: absolute;
+  top: 0; right: 0;
+  width: 120px; height: 120px;
+  background: radial-gradient(circle at top right, rgba(45,212,191,0.04), transparent 70%);
+  pointer-events: none;
+}
+.chart-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 20px;
+}
+.chart-title { font-size: 14px; font-weight: 700; color: var(--text1); }
+.chart-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.chart-tag {
+  font-size: 10px; font-weight: 600; padding: 3px 9px;
+  border-radius: 20px; border: 1px solid var(--border);
+  color: var(--text2); background: var(--bg3); white-space: nowrap;
+}
+.chart-wrap { position: relative; width: 100%; }
+
+/* ── Feature importance bars ── */
+.fi-list { display: flex; flex-direction: column; gap: 8px; }
+.fi-row { display: flex; align-items: center; gap: 10px; }
+.fi-name {
+  font-size: 11px; font-family: var(--font-mono);
+  color: var(--text2); width: 130px; flex-shrink: 0; text-align: right;
+}
+.fi-bar-bg { flex: 1; height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.fi-bar-fill {
+  height: 100%; border-radius: 4px;
+  transition: width 1.6s cubic-bezier(.16,1,.3,1);
+}
+.fi-score { font-size: 10px; font-family: var(--font-mono); color: var(--text3); width: 44px; flex-shrink: 0; }
+
+/* ── Heatmap ── */
+.heatmap-wrap { overflow-x: auto; }
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: 70px repeat(24, 1fr);
+  gap: 2px;
+  min-width: 600px;
+}
+.hm-cell {
+  height: 28px; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-family: var(--font-mono);
+  transition: transform .15s, box-shadow .15s;
+  cursor: default;
+}
+.hm-cell:hover { transform: scale(1.15); box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 10; position: relative; }
+.hm-label {
+  height: 28px; font-size: 10px; color: var(--text3);
+  display: flex; align-items: center; justify-content: flex-end;
+  padding-right: 8px; font-weight: 600;
+}
+.hm-hour-labels {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: 70px repeat(24, 1fr);
+  gap: 2px; margin-bottom: 4px;
+}
+.hm-hour-label { font-size: 9px; color: var(--text3); text-align: center; }
+
+/* ── Forecast table ── */
+.fcast-table { width: 100%; border-collapse: collapse; }
+.fcast-table th {
+  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text3); padding: 8px 12px; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.fcast-table td { font-size: 12px; padding: 9px 12px; border-bottom: 1px solid rgba(99,179,237,0.05); }
+.fcast-table tr:hover td { background: var(--bg3); }
+.fcast-table .mono { font-family: var(--font-mono); font-size: 11px; }
+.fcast-val { font-weight: 600; }
+.bar-inline { display: inline-block; height: 4px; border-radius: 2px; margin-left: 8px; vertical-align: middle; }
+
+/* ── Footer ── */
+footer {
+  margin-top: 60px; padding-top: 24px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 12px;
+}
+.footer-text { font-size: 11px; color: var(--text3); }
+.footer-text span { color: var(--teal); font-weight: 600; }
+.footer-stack { display: flex; gap: 8px; flex-wrap: wrap; }
+.stack-pill {
+  font-size: 10px; padding: 3px 9px; border-radius: 20px;
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text3);
+}
+
+/* ── Nav tabs ── */
+.nav-tabs {
+  display: flex; gap: 4px; padding: 4px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; margin: 24px 0 0; width: fit-content;
+}
+.nav-tab {
+  font-family: var(--font-display); font-size: 12px; font-weight: 600;
+  padding: 8px 18px; border-radius: 9px; border: none;
+  background: none; color: var(--text3); cursor: pointer;
+  transition: all .2s; letter-spacing: 0.3px;
+}
+.nav-tab.active {
+  background: var(--bg3); color: var(--teal);
+  border: 1px solid rgba(45,212,191,0.2);
+  box-shadow: 0 0 16px rgba(45,212,191,0.08);
+}
+.nav-tab:hover:not(.active) { color: var(--text1); }
+
+/* ── Page sections ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── Pipeline card ── */
+.pipeline-wrap { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding: 8px 0; }
+.pipe-step {
+  flex-shrink: 0; display: flex; flex-direction: column; align-items: center;
+}
+.pipe-box {
+  width: 130px; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 12px; text-align: center;
+  transition: border-color .2s, box-shadow .2s;
+}
+.pipe-box:hover { border-color: var(--teal); box-shadow: 0 0 20px rgba(45,212,191,0.1); }
+.pipe-icon { font-size: 20px; margin-bottom: 6px; }
+.pipe-name { font-size: 11px; font-weight: 700; color: var(--text1); }
+.pipe-desc { font-size: 9px; color: var(--text3); margin-top: 3px; }
+.pipe-arrow {
+  font-size: 18px; color: var(--teal); padding: 0 6px;
+  align-self: center; margin-top: -10px; opacity: 0.5;
+}
+
+/* ── Code viewer ── */
+.code-viewer {
+  background: var(--bg1); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+.code-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px; background: var(--bg2); border-bottom: 1px solid var(--border);
+}
+.code-dots { display: flex; gap: 6px; }
+.code-dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot-red { background: #f87171; }
+.dot-yellow { background: #fbbf24; }
+.dot-green { background: #4ade80; }
+.code-filename { font-family: var(--font-mono); font-size: 11px; color: var(--text2); }
+.copy-code-btn {
+  font-family: var(--font-display); font-size: 10px; font-weight: 600;
+  padding: 4px 12px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--bg3); color: var(--text2); cursor: pointer; transition: all .15s;
+}
+.copy-code-btn:hover { color: var(--teal); border-color: rgba(45,212,191,0.3); }
+.code-body {
+  padding: 16px 20px; font-family: var(--font-mono); font-size: 11.5px;
+  line-height: 1.9; overflow-x: auto; max-height: 400px; overflow-y: auto;
+  color: #cdd6f4;
+}
+.code-body::-webkit-scrollbar { width: 4px; height: 4px; }
+.code-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.kw { color: #cba6f7; } /* keywords */
+.fn { color: #89b4fa; } /* functions */
+.st { color: #a6e3a1; } /* strings */
+.cm { color: #585b70; } /* comments */
+.nm { color: #fab387; } /* numbers */
+.cl { color: #89dceb; } /* class names */
+
+/* File tree */
+.file-tree-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px;
+}
+.tree-line {
+  font-family: var(--font-mono); font-size: 12px; line-height: 2.2;
+  display: flex; align-items: center; gap: 8px;
+}
+.tree-folder { color: var(--amber); font-weight: 700; }
+.tree-file { color: var(--text2); }
+.tree-file.special { color: var(--blue); font-weight: 600; }
+.tree-comment { color: var(--text3); font-size: 10.5px; }
+.tree-icon { font-size: 13px; }
+.tree-desc {
+  font-size: 11px; color: var(--text3);
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px 14px; margin: 8px 0; line-height: 1.7;
+}
+
+/* Animated counter */
+.counting { transition: none; }
+
+/* Scroll animations */
+.fade-in { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
+.fade-in.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <div class="header-title">AI Energy <span>Forecasting</span> System</div>
+        <div class="header-sub">Random Forest · Time-Series · Smart Cities · Climate Tech</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px;">
+      <div class="live-dot">Model Active</div>
+      <div class="header-badges">
+        <span class="badge badge-teal">Python 3.10</span>
+        <span class="badge badge-blue">Scikit-learn</span>
+        <span class="badge badge-green">R² = 96.25%</span>
+        <span class="badge badge-amber">Random Forest</span>
+        <span class="badge badge-purple">26K Records</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAV TABS -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard',this)">📊 Dashboard</button>
+    <button class="nav-tab" onclick="showPage('forecast',this)">🔮 Forecast</button>
+    <button class="nav-tab" onclick="showPage('heatmap',this)">🌡 Heatmap</button>
+    <button class="nav-tab" onclick="showPage('model',this)">🤖 Model</button>
+    <button class="nav-tab" onclick="showPage('code',this)">💻 Code</button>
+    <button class="nav-tab" onclick="showPage('structure',this)">📁 Structure</button>
+  </div>
+
+  <!-- ══════════════════ PAGE: DASHBOARD ══════════════════ -->
+  <div class="page active" id="page-dashboard">
+
+    <div class="section-label">Model Performance Metrics</div>
+    <div class="metrics-grid">
+      <div class="metric-card mc-r2 fade-in">
+        <span class="metric-icon" style="color:var(--green)">📈</span>
+        <div class="metric-label">R² Score</div>
+        <div class="metric-value green" id="m-r2">0.00</div>
+        <div class="metric-sub">Variance explained by model</div>
+        <div class="metric-bar"><div class="metric-bar-fill" id="bar-r2" style="width:0;background:linear-gradient(90deg,var(--green),var(--teal))"></div></div>
+      </div>
+      <div class="metric-card mc-rmse fade-in" style="animation-delay:.1s">
+        <span class="metric-icon" style="color:var(--blue)">📉</span>
+        <div class="metric-label">RMSE</div>
+        <div class="metric-value blue" id="m-rmse">0.00</div>
+        <div class="metric-sub">Root mean squared error (kWh)</div>
+        <div class="metric-bar"><div class="metric-bar-fill" id="bar-rmse" style="width:0;background:linear-gradient(90deg,var(--blue),var(--purple))"></div></div>
+      </div>
+      <div class="metric-card mc-mae fade-in" style="animation-delay:.2s">
+        <span class="metric-icon" style="color:var(--amber)">⚖️</span>
+        <div class="metric-label">MAE</div>
+        <div class="metric-value amber" id="m-mae">0.00</div>
+        <div class="metric-sub">Mean absolute error (kWh)</div>
+        <div class="metric-bar"><div class="metric-bar-fill" id="bar-mae" style="width:0;background:linear-gradient(90deg,var(--amber),var(--orange))"></div></div>
+      </div>
+      <div class="metric-card mc-mape fade-in" style="animation-delay:.3s">
+        <span class="metric-icon" style="color:var(--purple)">🎯</span>
+        <div class="metric-label">MAPE</div>
+        <div class="metric-value purple" id="m-mape">0.00</div>
+        <div class="metric-sub">Mean absolute percentage error</div>
+        <div class="metric-bar"><div class="metric-bar-fill" id="bar-mape" style="width:0;background:linear-gradient(90deg,var(--purple),var(--blue))"></div></div>
+      </div>
+      <div class="metric-card mc-records fade-in" style="animation-delay:.4s">
+        <span class="metric-icon" style="color:var(--teal)">🗄️</span>
+        <div class="metric-label">Total Records</div>
+        <div class="metric-value teal" id="m-records">0</div>
+        <div class="metric-sub">Hourly data points processed</div>
+        <div class="metric-bar"><div class="metric-bar-fill" id="bar-records" style="width:0;background:linear-gradient(90deg,var(--teal),var(--green))"></div></div>
+      </div>
+      <div class="metric-card mc-fcast fade-in" style="animation-delay:.5s">
+        <span class="metric-icon" style="color:var(--orange)">⏳</span>
+        <div class="metric-label">Forecast Horizon</div>
+        <div class="metric-value orange" id="m-fhours">0</div>
+        <div class="metric-sub">Hours predicted into the future</div>
+        <div class="metric-bar"><div class="metric-bar-fill" id="bar-fhours" style="width:0;background:linear-gradient(90deg,var(--orange),var(--amber))"></div></div>
+      </div>
+    </div>
+
+    <div class="section-label">Actual vs Predicted — Test Set</div>
+    <div class="chart-card fade-in">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Actual vs Predicted Energy Consumption</div>
+          <div class="chart-sub">First 200 test samples · Hourly kWh</div>
+        </div>
+        <span class="chart-tag">Test Split 20%</span>
+      </div>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="avpChart"></canvas>
+      </div>
+    </div>
+
+    <div class="section-label">Historical Consumption (Last 7 Days)</div>
+    <div class="chart-card fade-in">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">7-Day Energy Consumption History</div>
+          <div class="chart-sub">Dec 24 – Dec 31 2023 · Hourly kWh</div>
+        </div>
+        <span class="chart-tag">168 Hours</span>
+      </div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="histChart"></canvas>
+      </div>
+    </div>
+
+  </div><!-- /dashboard -->
+
+  <!-- ══════════════════ PAGE: FORECAST ══════════════════ -->
+  <div class="page" id="page-forecast">
+    <div class="section-label">48-Hour Ahead Forecast</div>
+
+    <div class="chart-card fade-in">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">48-Hour Energy Consumption Forecast</div>
+          <div class="chart-sub">Jan 1–2 2024 · Recursive multi-step prediction · ±12% confidence band</div>
+        </div>
+        <span class="chart-tag">48 Hours</span>
+      </div>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="fcastChart"></canvas>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:28px">Hourly Forecast Table</div>
+    <div class="chart-card fade-in">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Forecast Values</div>
+          <div class="chart-sub">48 individual hour predictions</div>
+        </div>
+        <span class="chart-tag" style="color:var(--green)">Generated by Model</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="fcast-table" id="fcast-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Datetime</th><th>Predicted (kWh)</th>
+              <th>Period</th><th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="fcast-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ PAGE: HEATMAP ══════════════════ -->
+  <div class="page" id="page-heatmap">
+    <div class="section-label">Consumption Heatmap — Day × Hour</div>
+    <div class="chart-card fade-in">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Average Energy Consumption by Day & Hour</div>
+          <div class="chart-sub">Darker = higher consumption · Based on 3 years of data</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span style="font-size:10px;color:var(--text3)">Low</span>
+          <div style="width:80px;height:8px;border-radius:4px;background:linear-gradient(90deg,#1a2235,#0d4f3c,#15803d,#65a30d,#ca8a04,#dc2626)"></div>
+          <span style="font-size:10px;color:var(--text3)">High</span>
+        </div>
+      </div>
+      <div class="heatmap-wrap">
+        <div class="heatmap-grid" id="heatmap-grid"></div>
+      </div>
+    </div>
+
+    <div class="section-label">Weekend vs Weekday Pattern</div>
+    <div class="charts-grid">
+      <div class="chart-card fade-in">
+        <div class="chart-header">
+          <div><div class="chart-title">Hourly Average — Weekday vs Weekend</div>
+          <div class="chart-sub">Averaged across all 3 years</div></div>
+        </div>
+        <div class="chart-wrap" style="height:240px"><canvas id="wdChart"></canvas></div>
+      </div>
+      <div class="chart-card fade-in">
+        <div class="chart-header">
+          <div><div class="chart-title">Daily Average by Day of Week</div>
+          <div class="chart-sub">Mon → Sun pattern</div></div>
+        </div>
+        <div class="chart-wrap" style="height:240px"><canvas id="dowChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ PAGE: MODEL ══════════════════ -->
+  <div class="page" id="page-model">
+    <div class="section-label">Feature Importance Analysis</div>
+    <div class="charts-grid">
+      <div class="chart-card fade-in">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Feature Importance Rankings</div>
+            <div class="chart-sub">Random Forest — Gini importance scores</div>
+          </div>
+          <span class="chart-tag">21 Features</span>
+        </div>
+        <div class="fi-list" id="fi-list"></div>
+      </div>
+      <div class="chart-card fade-in">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Top Features — Bar Chart</div>
+            <div class="chart-sub">Most predictive variables</div>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:380px"><canvas id="fiChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section-label">ML Pipeline Overview</div>
+    <div class="chart-card fade-in">
+      <div class="pipeline-wrap" id="pipeline-wrap"></div>
+    </div>
+
+    <div class="section-label">Residuals Analysis</div>
+    <div class="charts-grid">
+      <div class="chart-card fade-in">
+        <div class="chart-header"><div>
+          <div class="chart-title">Residuals Distribution</div>
+          <div class="chart-sub">Should be centered near 0</div>
+        </div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="residHistChart"></canvas></div>
+      </div>
+      <div class="chart-card fade-in">
+        <div class="chart-header"><div>
+          <div class="chart-title">Predicted vs Actual Scatter</div>
+          <div class="chart-sub">Perfect model = diagonal line</div>
+        </div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="scatterChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ PAGE: CODE ══════════════════ -->
+  <div class="page" id="page-code">
+    <div class="section-label">Source Files</div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px" id="code-file-tabs">
+      <button class="nav-tab active" onclick="showCodeFile(0,this)">main.py</button>
+      <button class="nav-tab" onclick="showCodeFile(1,this)">preprocess.py</button>
+      <button class="nav-tab" onclick="showCodeFile(2,this)">features.py</button>
+      <button class="nav-tab" onclick="showCodeFile(3,this)">model.py</button>
+      <button class="nav-tab" onclick="showCodeFile(4,this)">forecast.py</button>
+      <button class="nav-tab" onclick="showCodeFile(5,this)">visualize.py</button>
+    </div>
+
+    <div class="code-viewer" id="code-viewer">
+      <div class="code-topbar">
+        <div class="code-dots">
+          <div class="code-dot dot-red"></div>
+          <div class="code-dot dot-yellow"></div>
+          <div class="code-dot dot-green"></div>
+        </div>
+        <div class="code-filename" id="code-fname">main.py</div>
+        <button class="copy-code-btn" onclick="copyCurrentCode()">Copy</button>
+      </div>
+      <div class="code-body" id="code-body"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ PAGE: STRUCTURE ══════════════════ -->
+  <div class="page" id="page-structure">
+    <div class="section-label">Complete Project Structure</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" class="fade-in">
+      <div class="file-tree-card">
+        <div id="file-tree"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div id="folder-descs"></div>
+      </div>
+    </div>
+
+    <div class="section-label">GitHub Setup Commands</div>
+    <div class="code-viewer fade-in">
+      <div class="code-topbar">
+        <div class="code-dots"><div class="code-dot dot-red"></div><div class="code-dot dot-yellow"></div><div class="code-dot dot-green"></div></div>
+        <div class="code-filename">terminal</div>
+        <button class="copy-code-btn" onclick="copyGitCmds()">Copy</button>
+      </div>
+      <div class="code-body" id="git-cmds"></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-text">
+      Built by <span>Student Developer</span> · AI-Powered Energy Consumption Forecasting ·
+      R² Score: <span>0.9625</span> · Model: <span>RandomForestRegressor</span>
+    </div>
+    <div class="footer-stack">
+      <span class="stack-pill">Python 3.10</span>
+      <span class="stack-pill">Scikit-learn</span>
+      <span class="stack-pill">Pandas</span>
+      <span class="stack-pill">NumPy</span>
+      <span class="stack-pill">Matplotlib</span>
+      <span class="stack-pill">Seaborn</span>
+    </div>
+  </footer>
+
+</div><!-- /wrapper -->
+
+<script>
+// ══════════════════════════════════════════════
+// REAL DATA FROM PYTHON PIPELINE
+// ══════════════════════════════════════════════
+const DATA = {"metrics": {"rmse": 0.1525, "mae": 0.1216, "r2": 0.9625, "mape": 12.9, "total_records": 25586, "forecast_hours": 48}, "history": [{"t": "2023-12-24 16:00:00", "v": 1.5465}, {"t": "2023-12-24 17:00:00", "v": 1.6973}, {"t": "2023-12-24 18:00:00", "v": 3.571}, {"t": "2023-12-24 22:00:00", "v": 2.3605}, {"t": "2023-12-24 23:00:00", "v": 2.0628}, {"t": "2023-12-25 00:00:00", "v": 0.6495}, {"t": "2023-12-25 01:00:00", "v": 0.6614}, {"t": "2023-12-25 02:00:00", "v": 0.4715}, {"t": "2023-12-25 03:00:00", "v": 0.4843}, {"t": "2023-12-25 04:00:00", "v": 0.5161}, {"t": "2023-12-25 05:00:00", "v": 0.2512}, {"t": "2023-12-25 06:00:00", "v": 2.0753}, {"t": "2023-12-25 07:00:00", "v": 2.6252}, {"t": "2023-12-25 08:00:00", "v": 2.3064}, {"t": "2023-12-25 09:00:00", "v": 1.7633}, {"t": "2023-12-25 10:00:00", "v": 1.6906}, {"t": "2023-12-25 11:00:00", "v": 1.7201}, {"t": "2023-12-25 12:00:00", "v": 1.6575}, {"t": "2023-12-25 13:00:00", "v": 1.5137}, {"t": "2023-12-25 14:00:00", "v": 1.052}, {"t": "2023-12-25 15:00:00", "v": 1.148}, {"t": "2023-12-25 16:00:00", "v": 0.859}, {"t": "2023-12-25 17:00:00", "v": 1.1437}, {"t": "2023-12-25 18:00:00", "v": 2.9397}, {"t": "2023-12-25 19:00:00", "v": 2.7758}, {"t": "2023-12-25 20:00:00", "v": 2.8139}, {"t": "2023-12-25 21:00:00", "v": 2.9369}, {"t": "2023-12-25 22:00:00", "v": 1.9434}, {"t": "2023-12-25 23:00:00", "v": 1.7564}, {"t": "2023-12-26 00:00:00", "v": 0.5838}, {"t": "2023-12-26 01:00:00", "v": 0.5605}, {"t": "2023-12-26 02:00:00", "v": 0.547}, {"t": "2023-12-26 03:00:00", "v": 0.4422}, {"t": "2023-12-26 04:00:00", "v": 0.34}, {"t": "2023-12-26 05:00:00", "v": 0.7945}, {"t": "2023-12-26 06:00:00", "v": 2.5245}, {"t": "2023-12-26 07:00:00", "v": 2.5809}, {"t": "2023-12-26 08:00:00", "v": 2.4175}, {"t": "2023-12-26 09:00:00", "v": 1.4604}, {"t": "2023-12-26 10:00:00", "v": 1.5586}, {"t": "2023-12-26 11:00:00", "v": 1.2098}, {"t": "2023-12-26 12:00:00", "v": 1.5878}, {"t": "2023-12-26 13:00:00", "v": 1.6353}, {"t": "2023-12-26 14:00:00", "v": 1.1468}, {"t": "2023-12-26 15:00:00", "v": 1.083}, {"t": "2023-12-26 16:00:00", "v": 1.2649}, {"t": "2023-12-26 17:00:00", "v": 1.2272}, {"t": "2023-12-26 18:00:00", "v": 3.1789}, {"t": "2023-12-26 19:00:00", "v": 3.3411}, {"t": "2023-12-26 20:00:00", "v": 2.7806}, {"t": "2023-12-26 21:00:00", "v": 2.9921}, {"t": "2023-12-26 22:00:00", "v": 1.9118}, {"t": "2023-12-26 23:00:00", "v": 1.8879}, {"t": "2023-12-27 00:00:00", "v": 0.3773}, {"t": "2023-12-27 01:00:00", "v": 0.4024}, {"t": "2023-12-27 02:00:00", "v": 0.5761}, {"t": "2023-12-27 03:00:00", "v": 0.3982}, {"t": "2023-12-27 04:00:00", "v": 0.5639}, {"t": "2023-12-27 05:00:00", "v": 0.5031}, {"t": "2023-12-27 06:00:00", "v": 2.4512}, {"t": "2023-12-27 07:00:00", "v": 2.287}, {"t": "2023-12-27 08:00:00", "v": 2.4536}, {"t": "2023-12-27 09:00:00", "v": 1.3529}, {"t": "2023-12-27 10:00:00", "v": 1.5091}, {"t": "2023-12-27 11:00:00", "v": 1.6859}, {"t": "2023-12-27 12:00:00", "v": 1.7941}, {"t": "2023-12-27 13:00:00", "v": 1.8033}, {"t": "2023-12-27 14:00:00", "v": 1.3376}, {"t": "2023-12-27 15:00:00", "v": 1.0045}, {"t": "2023-12-27 16:00:00", "v": 1.4728}, {"t": "2023-12-27 17:00:00", "v": 1.0567}, {"t": "2023-12-27 18:00:00", "v": 3.1019}, {"t": "2023-12-27 19:00:00", "v": 3.082}, {"t": "2023-12-27 20:00:00", "v": 2.8347}, {"t": "2023-12-27 21:00:00", "v": 3.1213}, {"t": "2023-12-27 22:00:00", "v": 1.9647}, {"t": "2023-12-27 23:00:00", "v": 2.1735}, {"t": "2023-12-28 00:00:00", "v": 0.569}, {"t": "2023-12-28 01:00:00", "v": 0.5237}, {"t": "2023-12-28 02:00:00", "v": 0.4628}, {"t": "2023-12-28 03:00:00", "v": 0.2785}, {"t": "2023-12-28 04:00:00", "v": 0.4923}, {"t": "2023-12-28 05:00:00", "v": 0.4986}, {"t": "2023-12-28 06:00:00", "v": 2.4693}, {"t": "2023-12-28 07:00:00", "v": 2.2165}, {"t": "2023-12-28 08:00:00", "v": 2.3941}, {"t": "2023-12-28 09:00:00", "v": 1.5714}, {"t": "2023-12-28 10:00:00", "v": 1.5863}, {"t": "2023-12-28 11:00:00", "v": 1.206}, {"t": "2023-12-28 12:00:00", "v": 1.861}, {"t": "2023-12-28 13:00:00", "v": 1.718}, {"t": "2023-12-28 14:00:00", "v": 1.1872}, {"t": "2023-12-28 15:00:00", "v": 0.8603}, {"t": "2023-12-28 16:00:00", "v": 1.439}, {"t": "2023-12-28 17:00:00", "v": 1.2415}, {"t": "2023-12-28 18:00:00", "v": 2.7403}, {"t": "2023-12-28 19:00:00", "v": 3.0263}, {"t": "2023-12-28 20:00:00", "v": 3.0217}, {"t": "2023-12-28 21:00:00", "v": 3.1534}, {"t": "2023-12-28 22:00:00", "v": 1.8435}, {"t": "2023-12-28 23:00:00", "v": 1.8918}, {"t": "2023-12-29 00:00:00", "v": 0.4436}, {"t": "2023-12-29 01:00:00", "v": 0.6297}, {"t": "2023-12-29 02:00:00", "v": 0.4225}, {"t": "2023-12-29 03:00:00", "v": 0.4061}, {"t": "2023-12-29 04:00:00", "v": 0.5298}, {"t": "2023-12-29 05:00:00", "v": 0.3561}, {"t": "2023-12-29 06:00:00", "v": 2.6703}, {"t": "2023-12-29 07:00:00", "v": 2.7191}, {"t": "2023-12-29 08:00:00", "v": 2.362}, {"t": "2023-12-29 09:00:00", "v": 1.277}, {"t": "2023-12-29 10:00:00", "v": 1.5355}, {"t": "2023-12-29 11:00:00", "v": 1.4127}, {"t": "2023-12-29 12:00:00", "v": 1.9312}, {"t": "2023-12-29 13:00:00", "v": 1.6369}, {"t": "2023-12-29 14:00:00", "v": 1.2967}, {"t": "2023-12-29 15:00:00", "v": 1.2321}, {"t": "2023-12-29 16:00:00", "v": 1.1136}, {"t": "2023-12-29 17:00:00", "v": 1.251}, {"t": "2023-12-29 18:00:00", "v": 3.1018}, {"t": "2023-12-29 19:00:00", "v": 2.983}, {"t": "2023-12-29 20:00:00", "v": 2.9846}, {"t": "2023-12-29 21:00:00", "v": 2.8391}, {"t": "2023-12-29 22:00:00", "v": 2.0616}, {"t": "2023-12-29 23:00:00", "v": 2.0467}, {"t": "2023-12-30 00:00:00", "v": 0.6134}, {"t": "2023-12-30 01:00:00", "v": 0.6564}, {"t": "2023-12-30 02:00:00", "v": 0.8871}, {"t": "2023-12-30 03:00:00", "v": 0.505}, {"t": "2023-12-30 04:00:00", "v": 0.7656}, {"t": "2023-12-30 05:00:00", "v": 0.5912}, {"t": "2023-12-30 06:00:00", "v": 3.3042}, {"t": "2023-12-30 07:00:00", "v": 3.047}, {"t": "2023-12-30 08:00:00", "v": 3.2266}, {"t": "2023-12-30 09:00:00", "v": 1.7421}, {"t": "2023-12-30 10:00:00", "v": 1.669}, {"t": "2023-12-30 11:00:00", "v": 1.8211}, {"t": "2023-12-30 12:00:00", "v": 2.2332}, {"t": "2023-12-30 13:00:00", "v": 2.1171}, {"t": "2023-12-30 14:00:00", "v": 1.6325}, {"t": "2023-12-30 15:00:00", "v": 1.4873}, {"t": "2023-12-30 16:00:00", "v": 1.2065}, {"t": "2023-12-30 17:00:00", "v": 1.6017}, {"t": "2023-12-30 18:00:00", "v": 3.5801}, {"t": "2023-12-30 22:00:00", "v": 2.2762}, {"t": "2023-12-30 23:00:00", "v": 2.4492}, {"t": "2023-12-31 00:00:00", "v": 0.5922}, {"t": "2023-12-31 01:00:00", "v": 0.632}, {"t": "2023-12-31 02:00:00", "v": 0.5841}, {"t": "2023-12-31 03:00:00", "v": 0.4163}, {"t": "2023-12-31 04:00:00", "v": 0.6893}, {"t": "2023-12-31 05:00:00", "v": 0.7182}, {"t": "2023-12-31 06:00:00", "v": 2.9368}, {"t": "2023-12-31 07:00:00", "v": 3.2007}, {"t": "2023-12-31 08:00:00", "v": 2.9721}, {"t": "2023-12-31 09:00:00", "v": 1.7607}, {"t": "2023-12-31 10:00:00", "v": 1.9352}, {"t": "2023-12-31 11:00:00", "v": 1.6248}, {"t": "2023-12-31 12:00:00", "v": 2.3298}, {"t": "2023-12-31 13:00:00", "v": 2.1334}, {"t": "2023-12-31 14:00:00", "v": 1.6671}, {"t": "2023-12-31 15:00:00", "v": 1.712}, {"t": "2023-12-31 16:00:00", "v": 1.6148}, {"t": "2023-12-31 17:00:00", "v": 1.397}, {"t": "2023-12-31 18:00:00", "v": 3.5249}, {"t": "2023-12-31 19:00:00", "v": 3.4974}, {"t": "2023-12-31 22:00:00", "v": 2.2726}, {"t": "2023-12-31 23:00:00", "v": 2.3427}], "avp": [{"a": 0.4629, "p": 0.8299}, {"a": 1.7942, "p": 1.9689}, {"a": 1.8712, "p": 1.9414}, {"a": 1.8182, "p": 1.9628}, {"a": 2.2065, "p": 1.9455}, {"a": 1.4487, "p": 1.2887}, {"a": 1.3488, "p": 1.2672}, {"a": 0.2643, "p": 0.4127}, {"a": 0.5603, "p": 0.4129}, {"a": 0.6813, "p": 0.3833}, {"a": 0.2573, "p": 0.4003}, {"a": 0.3207, "p": 0.3844}, {"a": 1.5556, "p": 1.5829}, {"a": 1.459, "p": 1.64}, {"a": 1.9088, "p": 1.6924}, {"a": 1.1083, "p": 1.0004}, {"a": 1.1723, "p": 0.9956}, {"a": 0.8064, "p": 0.9936}, {"a": 1.1971, "p": 1.1966}, {"a": 1.2482, "p": 1.2174}, {"a": 0.8506, "p": 0.7983}, {"a": 0.6359, "p": 0.7949}, {"a": 0.9713, "p": 0.8542}, {"a": 0.8282, "p": 0.7514}, {"a": 1.8368, "p": 2.0512}, {"a": 1.7017, "p": 2.0126}, {"a": 2.071, "p": 2.0115}, {"a": 2.3476, "p": 1.9898}, {"a": 1.1077, "p": 1.2781}, {"a": 1.2856, "p": 1.266}, {"a": 0.5266, "p": 0.445}, {"a": 0.288, "p": 0.3815}, {"a": 0.231, "p": 0.3925}, {"a": 0.5077, "p": 0.4002}, {"a": 0.5588, "p": 0.4048}, {"a": 1.6439, "p": 1.5922}, {"a": 1.4937, "p": 1.6487}, {"a": 1.5536, "p": 1.633}, {"a": 0.8954, "p": 1.0259}, {"a": 0.8434, "p": 0.9905}, {"a": 0.9747, "p": 0.9887}, {"a": 1.2562, "p": 1.2333}, {"a": 1.2435, "p": 1.1889}, {"a": 0.8088, "p": 0.7858}, {"a": 0.8186, "p": 0.776}, {"a": 0.7978, "p": 0.8166}, {"a": 0.6154, "p": 0.81}, {"a": 2.004, "p": 1.9845}, {"a": 1.8925, "p": 2.0065}, {"a": 1.7779, "p": 2.0213}, {"a": 2.0356, "p": 1.957}, {"a": 1.1682, "p": 1.3064}, {"a": 1.2942, "p": 1.221}, {"a": 0.6071, "p": 0.3758}, {"a": 0.3375, "p": 0.4213}, {"a": 0.4938, "p": 0.4329}, {"a": 0.2084, "p": 0.423}, {"a": 0.7099, "p": 0.4111}, {"a": 0.2761, "p": 0.4799}, {"a": 2.0828, "p": 1.7708}, {"a": 2.3608, "p": 1.8801}, {"a": 2.1248, "p": 2.1298}, {"a": 1.1404, "p": 1.2509}, {"a": 1.427, "p": 1.2316}, {"a": 1.4236, "p": 1.2194}, {"a": 1.465, "p": 1.3976}, {"a": 1.4813, "p": 1.4838}, {"a": 1.0147, "p": 1.0116}, {"a": 1.0489, "p": 0.969}, {"a": 0.7961, "p": 0.8783}, {"a": 1.0528, "p": 0.9136}, {"a": 2.9076, "p": 2.1522}, {"a": 2.5056, "p": 2.4807}, {"a": 2.5525, "p": 2.44}, {"a": 2.4625, "p": 2.6004}, {"a": 1.7718, "p": 1.613}, {"a": 1.8605, "p": 1.585}, {"a": 0.657, "p": 0.4116}, {"a": 0.2928, "p": 0.4216}, {"a": 0.555, "p": 0.4535}, {"a": 0.6951, "p": 0.4424}, {"a": 0.5564, "p": 0.4533}, {"a": 0.5518, "p": 0.4498}, {"a": 2.0893, "p": 2.0706}, {"a": 2.193, "p": 2.1581}, {"a": 2.3454, "p": 2.1289}, {"a": 1.3692, "p": 1.3308}, {"a": 1.1328, "p": 1.3409}, {"a": 1.2516, "p": 1.3049}, {"a": 1.7414, "p": 1.5459}, {"a": 1.6087, "p": 1.5353}, {"a": 1.0979, "p": 1.0828}, {"a": 0.9969, "p": 1.0825}, {"a": 1.2583, "p": 1.1068}, {"a": 1.3294, "p": 1.0523}, {"a": 2.8295, "p": 2.6028}, {"a": 2.8564, "p": 2.6113}, {"a": 2.5862, "p": 2.653}, {"a": 2.565, "p": 2.6653}, {"a": 1.6565, "p": 1.7127}, {"a": 1.6858, "p": 1.6561}, {"a": 0.8147, "p": 0.5259}, {"a": 0.7749, "p": 0.5065}, {"a": 0.6808, "p": 0.4935}, {"a": 0.3853, "p": 0.51}, {"a": 0.3468, "p": 0.5029}, {"a": 0.6361, "p": 0.4983}, {"a": 2.832, "p": 2.5481}, {"a": 2.6881, "p": 2.6376}, {"a": 2.9872, "p": 2.6093}, {"a": 1.4876, "p": 1.6229}, {"a": 1.4687, "p": 1.6452}, {"a": 1.5504, "p": 1.6871}, {"a": 1.8447, "p": 1.9161}, {"a": 2.0289, "p": 1.9088}, {"a": 1.2867, "p": 1.3758}, {"a": 1.1178, "p": 1.3132}, {"a": 1.4837, "p": 1.3325}, {"a": 1.086, "p": 1.3178}, {"a": 3.1393, "p": 3.2635}, {"a": 3.0566, "p": 3.2267}, {"a": 3.3311, "p": 3.2478}, {"a": 3.3279, "p": 3.2096}, {"a": 2.3875, "p": 2.0786}, {"a": 2.2371, "p": 2.0978}, {"a": 0.8162, "p": 0.6199}, {"a": 0.6433, "p": 0.6176}, {"a": 0.4535, "p": 0.6123}, {"a": 0.6192, "p": 0.6022}, {"a": 0.6889, "p": 0.5505}, {"a": 0.7056, "p": 0.5941}, {"a": 2.6291, "p": 2.6848}, {"a": 2.7733, "p": 2.7093}, {"a": 2.56, "p": 2.7537}, {"a": 1.4935, "p": 1.599}, {"a": 1.4826, "p": 1.6829}, {"a": 1.6537, "p": 1.6418}, {"a": 1.7733, "p": 1.9713}, {"a": 1.8863, "p": 1.9571}, {"a": 1.4854, "p": 1.3509}, {"a": 1.1956, "p": 1.3621}, {"a": 1.2744, "p": 1.3768}, {"a": 1.3607, "p": 1.3773}, {"a": 3.337, "p": 3.28}, {"a": 3.2251, "p": 3.2575}, {"a": 3.418, "p": 3.2431}, {"a": 3.3886, "p": 3.2231}, {"a": 2.271, "p": 2.0914}, {"a": 2.0878, "p": 2.1041}, {"a": 0.4031, "p": 0.4629}, {"a": 0.3776, "p": 0.4958}, {"a": 0.5261, "p": 0.4631}, {"a": 0.4234, "p": 0.4638}, {"a": 0.3946, "p": 0.4997}, {"a": 0.4128, "p": 0.4424}, {"a": 2.0574, "p": 2.0526}, {"a": 2.1899, "p": 2.1167}, {"a": 1.9481, "p": 2.0996}, {"a": 1.3655, "p": 1.3344}, {"a": 1.4215, "p": 1.3051}, {"a": 1.2329, "p": 1.3225}, {"a": 1.8483, "p": 1.5686}, {"a": 1.5626, "p": 1.6295}, {"a": 0.8458, "p": 1.0706}, {"a": 1.0378, "p": 1.0597}, {"a": 1.0894, "p": 1.0982}, {"a": 1.1473, "p": 1.1056}, {"a": 2.6014, "p": 2.631}, {"a": 2.4883, "p": 2.6265}, {"a": 2.4758, "p": 2.6532}, {"a": 2.542, "p": 2.6656}, {"a": 1.5963, "p": 1.6503}, {"a": 1.5098, "p": 1.6644}, {"a": 0.3701, "p": 0.4715}, {"a": 0.5789, "p": 0.4625}, {"a": 0.7273, "p": 0.4814}, {"a": 0.5933, "p": 0.4612}, {"a": 0.6759, "p": 0.4555}, {"a": 0.6261, "p": 0.487}, {"a": 2.285, "p": 2.0742}, {"a": 2.1093, "p": 2.1298}, {"a": 2.1811, "p": 2.1595}, {"a": 1.2569, "p": 1.2938}, {"a": 1.2871, "p": 1.2717}, {"a": 1.3302, "p": 1.2494}, {"a": 1.667, "p": 1.5378}, {"a": 1.6235, "p": 1.5476}, {"a": 1.0557, "p": 1.0912}, {"a": 1.0883, "p": 1.0703}, {"a": 1.145, "p": 1.0699}, {"a": 1.1801, "p": 1.0782}, {"a": 2.4122, "p": 2.6297}, {"a": 2.4784, "p": 2.599}, {"a": 2.8061, "p": 2.6246}, {"a": 2.6309, "p": 2.6681}, {"a": 1.6164, "p": 1.6262}, {"a": 1.6405, "p": 1.6645}, {"a": 0.4404, "p": 0.4967}, {"a": 0.5637, "p": 0.4983}, {"a": 0.3138, "p": 0.5197}], "forecast": [{"t": "2024-01-01 00:00:00", "v": 0.5319}, {"t": "2024-01-01 01:00:00", "v": 0.5172}, {"t": "2024-01-01 02:00:00", "v": 0.578}, {"t": "2024-01-01 03:00:00", "v": 0.5652}, {"t": "2024-01-01 04:00:00", "v": 0.5638}, {"t": "2024-01-01 05:00:00", "v": 0.5228}, {"t": "2024-01-01 06:00:00", "v": 2.4447}, {"t": "2024-01-01 07:00:00", "v": 2.487}, {"t": "2024-01-01 08:00:00", "v": 2.309}, {"t": "2024-01-01 09:00:00", "v": 1.516}, {"t": "2024-01-01 10:00:00", "v": 1.4248}, {"t": "2024-01-01 11:00:00", "v": 1.5002}, {"t": "2024-01-01 12:00:00", "v": 1.7561}, {"t": "2024-01-01 13:00:00", "v": 1.7509}, {"t": "2024-01-01 14:00:00", "v": 1.2481}, {"t": "2024-01-01 15:00:00", "v": 1.221}, {"t": "2024-01-01 16:00:00", "v": 1.2379}, {"t": "2024-01-01 17:00:00", "v": 1.2208}, {"t": "2024-01-01 18:00:00", "v": 3.0189}, {"t": "2024-01-01 19:00:00", "v": 2.993}, {"t": "2024-01-01 20:00:00", "v": 2.987}, {"t": "2024-01-01 21:00:00", "v": 2.9398}, {"t": "2024-01-01 22:00:00", "v": 1.8822}, {"t": "2024-01-01 23:00:00", "v": 1.9032}, {"t": "2024-01-02 00:00:00", "v": 0.5432}, {"t": "2024-01-02 01:00:00", "v": 0.5301}, {"t": "2024-01-02 02:00:00", "v": 0.5492}, {"t": "2024-01-02 03:00:00", "v": 0.5528}, {"t": "2024-01-02 04:00:00", "v": 0.5187}, {"t": "2024-01-02 05:00:00", "v": 0.5079}, {"t": "2024-01-02 06:00:00", "v": 2.397}, {"t": "2024-01-02 07:00:00", "v": 2.4146}, {"t": "2024-01-02 08:00:00", "v": 2.4566}, {"t": "2024-01-02 09:00:00", "v": 1.4625}, {"t": "2024-01-02 10:00:00", "v": 1.4798}, {"t": "2024-01-02 11:00:00", "v": 1.4861}, {"t": "2024-01-02 12:00:00", "v": 1.7967}, {"t": "2024-01-02 13:00:00", "v": 1.7349}, {"t": "2024-01-02 14:00:00", "v": 1.2069}, {"t": "2024-01-02 15:00:00", "v": 1.2436}, {"t": "2024-01-02 16:00:00", "v": 1.2426}, {"t": "2024-01-02 17:00:00", "v": 1.2479}, {"t": "2024-01-02 18:00:00", "v": 2.9579}, {"t": "2024-01-02 19:00:00", "v": 2.96}, {"t": "2024-01-02 20:00:00", "v": 2.9449}, {"t": "2024-01-02 21:00:00", "v": 2.894}, {"t": "2024-01-02 22:00:00", "v": 1.8177}, {"t": "2024-01-02 23:00:00", "v": 1.9191}], "feature_importance": [{"name": "quarter", "score": 0.00047}, {"name": "month", "score": 0.00152}, {"name": "rolling_min_24h", "score": 0.00188}, {"name": "lag_168h", "score": 0.00283}, {"name": "dow_cos", "score": 0.00288}, {"name": "lag_2h", "score": 0.0036}, {"name": "is_weekend", "score": 0.0045}, {"name": "rolling_mean_3h", "score": 0.00601}, {"name": "rolling_std_24h", "score": 0.00834}, {"name": "day_of_week", "score": 0.00892}, {"name": "dow_sin", "score": 0.01035}, {"name": "rolling_max_24h", "score": 0.01121}, {"name": "rolling_mean_7d", "score": 0.01315}, {"name": "lag_3h", "score": 0.01383}, {"name": "lag_48h", "score": 0.01501}, {"name": "rolling_mean_24h", "score": 0.04515}, {"name": "lag_1h", "score": 0.06068}, {"name": "hour_sin", "score": 0.06803}, {"name": "hour_cos", "score": 0.07781}, {"name": "lag_24h", "score": 0.29794}, {"name": "hour", "score": 0.34591}], "heatmap": [{"dow": 0, "hour": 0, "v": 0.4465}, {"dow": 0, "hour": 1, "v": 0.4447}, {"dow": 0, "hour": 2, "v": 0.4632}, {"dow": 0, "hour": 3, "v": 0.4562}, {"dow": 0, "hour": 4, "v": 0.4506}, {"dow": 0, "hour": 5, "v": 0.451}, {"dow": 0, "hour": 6, "v": 1.9706}, {"dow": 0, "hour": 7, "v": 1.9778}, {"dow": 0, "hour": 8, "v": 1.9622}, {"dow": 0, "hour": 9, "v": 1.2035}, {"dow": 0, "hour": 10, "v": 1.1935}, {"dow": 0, "hour": 11, "v": 1.1985}, {"dow": 0, "hour": 12, "v": 1.4457}, {"dow": 0, "hour": 13, "v": 1.4275}, {"dow": 0, "hour": 14, "v": 0.9701}, {"dow": 0, "hour": 15, "v": 0.9734}, {"dow": 0, "hour": 16, "v": 0.9815}, {"dow": 0, "hour": 17, "v": 0.9594}, {"dow": 0, "hour": 18, "v": 2.3943}, {"dow": 0, "hour": 19, "v": 2.4084}, {"dow": 0, "hour": 20, "v": 2.4219}, {"dow": 0, "hour": 21, "v": 2.4038}, {"dow": 0, "hour": 22, "v": 1.5353}, {"dow": 0, "hour": 23, "v": 1.5326}, {"dow": 1, "hour": 0, "v": 0.4569}, {"dow": 1, "hour": 1, "v": 0.4783}, {"dow": 1, "hour": 2, "v": 0.4608}, {"dow": 1, "hour": 3, "v": 0.4584}, {"dow": 1, "hour": 4, "v": 0.4635}, {"dow": 1, "hour": 5, "v": 0.4627}, {"dow": 1, "hour": 6, "v": 1.9567}, {"dow": 1, "hour": 7, "v": 1.9681}, {"dow": 1, "hour": 8, "v": 1.9909}, {"dow": 1, "hour": 9, "v": 1.1962}, {"dow": 1, "hour": 10, "v": 1.1918}, {"dow": 1, "hour": 11, "v": 1.1845}, {"dow": 1, "hour": 12, "v": 1.4378}, {"dow": 1, "hour": 13, "v": 1.4232}, {"dow": 1, "hour": 14, "v": 0.9901}, {"dow": 1, "hour": 15, "v": 0.9864}, {"dow": 1, "hour": 16, "v": 0.9929}, {"dow": 1, "hour": 17, "v": 1.0027}, {"dow": 1, "hour": 18, "v": 2.4104}, {"dow": 1, "hour": 19, "v": 2.4051}, {"dow": 1, "hour": 20, "v": 2.4226}, {"dow": 1, "hour": 21, "v": 2.4201}, {"dow": 1, "hour": 22, "v": 1.5403}, {"dow": 1, "hour": 23, "v": 1.5279}, {"dow": 2, "hour": 0, "v": 0.4743}, {"dow": 2, "hour": 1, "v": 0.442}, {"dow": 2, "hour": 2, "v": 0.4456}, {"dow": 2, "hour": 3, "v": 0.4401}, {"dow": 2, "hour": 4, "v": 0.463}, {"dow": 2, "hour": 5, "v": 0.457}, {"dow": 2, "hour": 6, "v": 1.9571}, {"dow": 2, "hour": 7, "v": 1.9725}, {"dow": 2, "hour": 8, "v": 1.9522}, {"dow": 2, "hour": 9, "v": 1.2001}, {"dow": 2, "hour": 10, "v": 1.1923}, {"dow": 2, "hour": 11, "v": 1.1776}, {"dow": 2, "hour": 12, "v": 1.4186}, {"dow": 2, "hour": 13, "v": 1.4123}, {"dow": 2, "hour": 14, "v": 0.9804}, {"dow": 2, "hour": 15, "v": 0.9812}, {"dow": 2, "hour": 16, "v": 0.9803}, {"dow": 2, "hour": 17, "v": 0.9785}, {"dow": 2, "hour": 18, "v": 2.4054}, {"dow": 2, "hour": 19, "v": 2.4101}, {"dow": 2, "hour": 20, "v": 2.426}, {"dow": 2, "hour": 21, "v": 2.3868}, {"dow": 2, "hour": 22, "v": 1.5335}, {"dow": 2, "hour": 23, "v": 1.5227}, {"dow": 3, "hour": 0, "v": 0.4563}, {"dow": 3, "hour": 1, "v": 0.4717}, {"dow": 3, "hour": 2, "v": 0.4745}, {"dow": 3, "hour": 3, "v": 0.463}, {"dow": 3, "hour": 4, "v": 0.4694}, {"dow": 3, "hour": 5, "v": 0.4533}, {"dow": 3, "hour": 6, "v": 1.9637}, {"dow": 3, "hour": 7, "v": 1.9477}, {"dow": 3, "hour": 8, "v": 1.9699}, {"dow": 3, "hour": 9, "v": 1.2156}, {"dow": 3, "hour": 10, "v": 1.2189}, {"dow": 3, "hour": 11, "v": 1.2227}, {"dow": 3, "hour": 12, "v": 1.4385}, {"dow": 3, "hour": 13, "v": 1.4068}, {"dow": 3, "hour": 14, "v": 0.9779}, {"dow": 3, "hour": 15, "v": 0.9891}, {"dow": 3, "hour": 16, "v": 0.9885}, {"dow": 3, "hour": 17, "v": 0.977}, {"dow": 3, "hour": 18, "v": 2.4134}, {"dow": 3, "hour": 19, "v": 2.43}, {"dow": 3, "hour": 20, "v": 2.4224}, {"dow": 3, "hour": 21, "v": 2.4085}, {"dow": 3, "hour": 22, "v": 1.5518}, {"dow": 3, "hour": 23, "v": 1.5392}, {"dow": 4, "hour": 0, "v": 0.4592}, {"dow": 4, "hour": 1, "v": 0.4503}, {"dow": 4, "hour": 2, "v": 0.4738}, {"dow": 4, "hour": 3, "v": 0.4821}, {"dow": 4, "hour": 4, "v": 0.4686}, {"dow": 4, "hour": 5, "v": 0.4663}, {"dow": 4, "hour": 6, "v": 1.9649}, {"dow": 4, "hour": 7, "v": 1.9788}, {"dow": 4, "hour": 8, "v": 1.9696}, {"dow": 4, "hour": 9, "v": 1.2154}, {"dow": 4, "hour": 10, "v": 1.1902}, {"dow": 4, "hour": 11, "v": 1.2104}, {"dow": 4, "hour": 12, "v": 1.4496}, {"dow": 4, "hour": 13, "v": 1.4305}, {"dow": 4, "hour": 14, "v": 0.9854}, {"dow": 4, "hour": 15, "v": 0.9994}, {"dow": 4, "hour": 16, "v": 1.0034}, {"dow": 4, "hour": 17, "v": 0.999}, {"dow": 4, "hour": 18, "v": 2.4088}, {"dow": 4, "hour": 19, "v": 2.4367}, {"dow": 4, "hour": 20, "v": 2.4012}, {"dow": 4, "hour": 21, "v": 2.4026}, {"dow": 4, "hour": 22, "v": 1.5377}, {"dow": 4, "hour": 23, "v": 1.5396}, {"dow": 5, "hour": 0, "v": 0.5657}, {"dow": 5, "hour": 1, "v": 0.5487}, {"dow": 5, "hour": 2, "v": 0.5489}, {"dow": 5, "hour": 3, "v": 0.5658}, {"dow": 5, "hour": 4, "v": 0.5396}, {"dow": 5, "hour": 5, "v": 0.5563}, {"dow": 5, "hour": 6, "v": 2.4738}, {"dow": 5, "hour": 7, "v": 2.4857}, {"dow": 5, "hour": 8, "v": 2.4726}, {"dow": 5, "hour": 9, "v": 1.5122}, {"dow": 5, "hour": 10, "v": 1.5246}, {"dow": 5, "hour": 11, "v": 1.5274}, {"dow": 5, "hour": 12, "v": 1.7957}, {"dow": 5, "hour": 13, "v": 1.8045}, {"dow": 5, "hour": 14, "v": 1.2465}, {"dow": 5, "hour": 15, "v": 1.2391}, {"dow": 5, "hour": 16, "v": 1.2324}, {"dow": 5, "hour": 17, "v": 1.2277}, {"dow": 5, "hour": 18, "v": 2.855}, {"dow": 5, "hour": 19, "v": 2.8226}, {"dow": 5, "hour": 20, "v": 2.8145}, {"dow": 5, "hour": 21, "v": 2.8106}, {"dow": 5, "hour": 22, "v": 1.9307}, {"dow": 5, "hour": 23, "v": 1.9286}, {"dow": 6, "hour": 0, "v": 0.5407}, {"dow": 6, "hour": 1, "v": 0.5496}, {"dow": 6, "hour": 2, "v": 0.5633}, {"dow": 6, "hour": 3, "v": 0.564}, {"dow": 6, "hour": 4, "v": 0.5611}, {"dow": 6, "hour": 5, "v": 0.5464}, {"dow": 6, "hour": 6, "v": 2.4814}, {"dow": 6, "hour": 7, "v": 2.4951}, {"dow": 6, "hour": 8, "v": 2.4687}, {"dow": 6, "hour": 9, "v": 1.5011}, {"dow": 6, "hour": 10, "v": 1.5333}, {"dow": 6, "hour": 11, "v": 1.5212}, {"dow": 6, "hour": 12, "v": 1.7945}, {"dow": 6, "hour": 13, "v": 1.8014}, {"dow": 6, "hour": 14, "v": 1.2515}, {"dow": 6, "hour": 15, "v": 1.2256}, {"dow": 6, "hour": 16, "v": 1.2396}, {"dow": 6, "hour": 17, "v": 1.2594}, {"dow": 6, "hour": 18, "v": 2.8403}, {"dow": 6, "hour": 19, "v": 2.8412}, {"dow": 6, "hour": 20, "v": 2.834}, {"dow": 6, "hour": 21, "v": 2.8411}, {"dow": 6, "hour": 22, "v": 1.925}, {"dow": 6, "hour": 23, "v": 1.9276}]};
+
+// ══════════════════════════════════════════════
+// CHART.JS GLOBAL DEFAULTS
+// ══════════════════════════════════════════════
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(99,179,237,0.08)';
+Chart.defaults.font.family = "'Outfit', sans-serif";
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+Chart.defaults.plugins.legend.labels.padding = 16;
+
+const GRID = { color: 'rgba(99,179,237,0.06)', drawTicks: false };
+const TICK_OPTS = { color: '#64748b', font: { size: 10 }, maxTicksLimit: 8, padding: 8 };
+
+// ══════════════════════════════════════════════
+// PAGE NAVIGATION
+// ══════════════════════════════════════════════
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+  triggerFadeIns();
+}
+
+// ══════════════════════════════════════════════
+// INIT METRICS WITH ANIMATED COUNTERS
+// ══════════════════════════════════════════════
+function initMetrics() {
+  const m = DATA.metrics;
+  animateValue('m-r2', 0, m.r2, 1200, v => v.toFixed(4));
+  animateValue('m-rmse', 0, m.rmse, 1200, v => v.toFixed(4));
+  animateValue('m-mae', 0, m.mae, 1200, v => v.toFixed(4));
+  animateValue('m-mape', 0, m.mape, 1200, v => v.toFixed(1) + '%');
+  animateValue('m-records', 0, m.total_records, 1400, v => Math.round(v).toLocaleString());
+  animateValue('m-fhours', 0, m.forecast_hours, 800, v => Math.round(v) + 'h');
+
+  setTimeout(() => {
+    document.getElementById('bar-r2').style.width = (m.r2 * 100) + '%';
+    document.getElementById('bar-rmse').style.width = '15%';
+    document.getElementById('bar-mae').style.width = '12%';
+    document.getElementById('bar-mape').style.width = (100 - m.mape) + '%';
+    document.getElementById('bar-records').style.width = '92%';
+    document.getElementById('bar-fhours').style.width = '48%';
+  }, 400);
+}
+
+function animateValue(id, from, to, duration, fmt) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min((now - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 3);
+    el.textContent = fmt(from + (to - from) * ease);
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ══════════════════════════════════════════════
+// AVP CHART
+// ══════════════════════════════════════════════
+function initAvpChart() {
+  const labels = DATA.avp.map((_, i) => i);
+  const actual = DATA.avp.map(d => d.a);
+  const pred   = DATA.avp.map(d => d.p);
+  new Chart(document.getElementById('avpChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Actual', data: actual, borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,0.06)', borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: true },
+        { label: 'Predicted', data: pred, borderColor: '#fb923c', backgroundColor: 'transparent', borderWidth: 1.5, borderDash: [4,3], pointRadius: 0, tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 1200 },
+      plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false, backgroundColor: '#1a2235', borderColor: 'rgba(99,179,237,0.2)', borderWidth: 1 } },
+      scales: {
+        x: { display: false, grid: GRID },
+        y: { grid: GRID, ticks: TICK_OPTS, title: { display: true, text: 'kWh', color: '#64748b', font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+// HISTORY CHART
+// ══════════════════════════════════════════════
+function initHistChart() {
+  const labels = DATA.history.map(d => d.t.slice(5,16));
+  const vals   = DATA.history.map(d => d.v);
+  new Chart(document.getElementById('histChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Energy (kWh)', data: vals,
+        borderColor: '#2dd4bf', backgroundColor: 'rgba(45,212,191,0.07)',
+        borderWidth: 1.5, pointRadius: 0, tension: 0.4, fill: true
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 1000 },
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1a2235', borderColor: 'rgba(45,212,191,0.2)', borderWidth: 1, callbacks: { title: items => items[0].label, label: i => ` ${i.raw.toFixed(3)} kWh` } } },
+      scales: {
+        x: { grid: GRID, ticks: { ...TICK_OPTS, maxTicksLimit: 14, maxRotation: 45 } },
+        y: { grid: GRID, ticks: TICK_OPTS }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+// FORECAST CHART + TABLE
+// ══════════════════════════════════════════════
+function initForecastChart() {
+  const labels = DATA.forecast.map(d => d.t.slice(5,16));
+  const vals   = DATA.forecast.map(d => d.v);
+  const upper  = vals.map(v => +(v * 1.12).toFixed(4));
+  const lower  = vals.map(v => +(v * 0.88).toFixed(4));
+
+  new Chart(document.getElementById('fcastChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Upper Bound', data: upper, borderColor: 'rgba(74,222,128,0.2)', backgroundColor: 'rgba(74,222,128,0.08)', borderWidth: 1, pointRadius: 0, tension: 0.4, fill: '+1' },
+        { label: 'Forecast',    data: vals,  borderColor: '#4ade80', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#4ade80', tension: 0.4, fill: false },
+        { label: 'Lower Bound', data: lower, borderColor: 'rgba(74,222,128,0.2)', backgroundColor: 'rgba(74,222,128,0.08)', borderWidth: 1, pointRadius: 0, tension: 0.4, fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 1200 },
+      plugins: { legend: { labels: { filter: i => i.text === 'Forecast' } }, tooltip: { backgroundColor: '#1a2235', borderColor: 'rgba(74,222,128,0.2)', borderWidth: 1 } },
+      scales: {
+        x: { grid: GRID, ticks: { ...TICK_OPTS, maxTicksLimit: 12, maxRotation: 45 } },
+        y: { grid: GRID, ticks: TICK_OPTS, title: { display: true, text: 'Predicted kWh', color: '#64748b', font: { size: 10 } } }
+      }
+    }
+  });
+
+  // Build table
+  const tbody = document.getElementById('fcast-tbody');
+  const periods = ['🌙 Night','🌙 Night','🌙 Night','🌙 Night','🌙 Night','🌅 Dawn','🌅 Dawn','🌞 Morning','🌞 Morning','🌞 Morning','☀️ Day','☀️ Day','🍽 Lunch','🍽 Lunch','☀️ Day','☀️ Day','🌆 Evening','🌆 Evening','🌃 Night','🌃 Night','🌃 Night','🌃 Night','🌙 Late','🌙 Late'];
+  const maxV = Math.max(...vals);
+  DATA.forecast.forEach((d, i) => {
+    const pct = (d.v / maxV * 100).toFixed(0);
+    const conf = d.v > 2.5 ? 'High' : d.v > 1.2 ? 'Medium' : 'Low';
+    const confColor = d.v > 2.5 ? '#4ade80' : d.v > 1.2 ? '#fbbf24' : '#94a3b8';
+    const barColor = d.v > 2 ? '#4ade80' : d.v > 1 ? '#fbbf24' : '#60a5fa';
+    const hr = parseInt(d.t.slice(11,13));
+    tbody.innerHTML += `<tr>
+      <td class="mono" style="color:var(--text3)">${String(i+1).padStart(2,'0')}</td>
+      <td class="mono">${d.t.slice(0,16)}</td>
+      <td class="fcast-val" style="color:${barColor}">${d.v.toFixed(4)} kWh <span class="bar-inline" style="width:${pct}px;background:${barColor};opacity:.4"></span></td>
+      <td style="font-size:11px">${periods[hr] || '—'}</td>
+      <td style="color:${confColor};font-size:11px;font-weight:600">${conf}</td>
+    </tr>`;
+  });
+}
+
+// ══════════════════════════════════════════════
+// HEATMAP
+// ══════════════════════════════════════════════
+function initHeatmap() {
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const grid = document.getElementById('heatmap-grid');
+  const allVals = DATA.heatmap.map(d => d.v);
+  const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+
+  // Hour labels row
+  const hlDiv = document.createElement('div');
+  hlDiv.className = 'hm-hour-labels';
+  hlDiv.innerHTML = '<div></div>' + Array.from({length:24},(_,i)=>`<div class="hm-hour-label">${i}</div>`).join('');
+  grid.appendChild(hlDiv);
+
+  for (let d = 0; d < 7; d++) {
+    const label = document.createElement('div');
+    label.className = 'hm-label'; label.textContent = days[d];
+    grid.appendChild(label);
+    for (let h = 0; h < 24; h++) {
+      const entry = DATA.heatmap.find(x => x.dow === d && x.hour === h);
+      const v = entry ? entry.v : 0;
+      const t = (v - minV) / (maxV - minV);
+      const cell = document.createElement('div');
+      cell.className = 'hm-cell';
+      cell.style.background = heatColor(t);
+      cell.title = `${days[d]} ${h}:00 → ${v.toFixed(3)} kWh`;
+      grid.appendChild(cell);
+    }
+  }
+
+  // Weekday vs Weekend chart
+  const wdData = Array.from({length:24}, (_,h) => {
+    const wdVals = DATA.heatmap.filter(x => x.hour === h && x.dow < 5).map(x => x.v);
+    const weVals = DATA.heatmap.filter(x => x.hour === h && x.dow >= 5).map(x => x.v);
+    return { h, wd: avg(wdVals), we: avg(weVals) };
+  });
+  new Chart(document.getElementById('wdChart'), {
+    type: 'line',
+    data: {
+      labels: Array.from({length:24}, (_,i) => `${i}:00`),
+      datasets: [
+        { label: 'Weekday', data: wdData.map(d => d.wd), borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,0.1)', borderWidth: 2, pointRadius: 0, tension: 0.4, fill: true },
+        { label: 'Weekend', data: wdData.map(d => d.we), borderColor: '#f472b6', backgroundColor: 'rgba(244,114,182,0.1)', borderWidth: 2, pointRadius: 0, tension: 0.4, fill: true }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { x: { grid: GRID, ticks: { ...TICK_OPTS, maxRotation: 45 } }, y: { grid: GRID, ticks: TICK_OPTS } } }
+  });
+
+  // DOW chart
+  const dowAvg = Array.from({length:7}, (_,d) => avg(DATA.heatmap.filter(x => x.dow === d).map(x => x.v)));
+  new Chart(document.getElementById('dowChart'), {
+    type: 'bar',
+    data: {
+      labels: days,
+      datasets: [{ label: 'Avg kWh', data: dowAvg, backgroundColor: dowAvg.map((v,i) => i >= 5 ? 'rgba(244,114,182,0.7)' : 'rgba(96,165,250,0.7)'), borderColor: dowAvg.map((v,i) => i >= 5 ? '#f472b6' : '#60a5fa'), borderWidth: 1, borderRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: GRID, ticks: TICK_OPTS }, y: { grid: GRID, ticks: TICK_OPTS } } }
+  });
+}
+
+function heatColor(t) {
+  const stops = [[26,34,53],[13,79,60],[21,128,61],[101,163,13],[202,138,4],[220,38,38]];
+  const i = Math.min(Math.floor(t * (stops.length - 1)), stops.length - 2);
+  const f = t * (stops.length - 1) - i;
+  const c = stops[i].map((v, j) => Math.round(v + (stops[i+1][j] - v) * f));
+  return `rgba(${c[0]},${c[1]},${c[2]},0.85)`;
+}
+function avg(arr) { return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+
+// ══════════════════════════════════════════════
+// FEATURE IMPORTANCE
+// ══════════════════════════════════════════════
+function initFeatureImportance() {
+  const fi = [...DATA.feature_importance].reverse();
+  const maxScore = fi[0].score;
+  const colors = ['#f59e0b','#f59e0b','#2dd4bf','#60a5fa','#60a5fa','#a78bfa','#a78bfa','#a78bfa','#94a3b8','#94a3b8','#94a3b8','#94a3b8','#94a3b8','#64748b','#64748b','#64748b','#64748b','#64748b','#64748b','#64748b','#64748b'];
+
+  const fiList = document.getElementById('fi-list');
+  fi.forEach((f, i) => {
+    const pct = (f.score / maxScore * 100).toFixed(1);
+    fiList.innerHTML += `<div class="fi-row">
+      <div class="fi-name">${f.name}</div>
+      <div class="fi-bar-bg"><div class="fi-bar-fill" data-w="${pct}" style="width:0;background:${colors[i]||'#64748b'}"></div></div>
+      <div class="fi-score">${(f.score*100).toFixed(2)}%</div>
+    </div>`;
+  });
+  setTimeout(() => {
+    document.querySelectorAll('.fi-bar-fill').forEach(el => { el.style.width = el.dataset.w + '%'; });
+  }, 300);
+
+  const top10 = fi.slice(0, 10).reverse();
+  new Chart(document.getElementById('fiChart'), {
+    type: 'bar',
+    data: {
+      labels: top10.map(f => f.name),
+      datasets: [{ label: 'Importance', data: top10.map(f => +(f.score*100).toFixed(3)), backgroundColor: top10.map((f,i) => i >= 8 ? '#f59e0b' : i >= 6 ? '#2dd4bf' : '#60a5fa'), borderRadius: 4, borderWidth: 0 }]
+    },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: GRID, ticks: TICK_OPTS, title: { display: true, text: 'Importance %', color: '#64748b', font: { size: 10 } } }, y: { grid: { display: false }, ticks: { ...TICK_OPTS, font: { family: "'Space Mono', monospace", size: 10 } } } } }
+  });
+}
+
+// ══════════════════════════════════════════════
+// RESIDUALS
+// ══════════════════════════════════════════════
+function initResiduals() {
+  const residuals = DATA.avp.map(d => +(d.a - d.p).toFixed(4));
+  const bins = 30; const minR = Math.min(...residuals), maxR = Math.max(...residuals);
+  const step = (maxR - minR) / bins;
+  const hist = Array(bins).fill(0);
+  residuals.forEach(r => { const i = Math.min(Math.floor((r - minR) / step), bins - 1); hist[i]++; });
+  const histLabels = Array.from({length:bins}, (_,i) => (minR + i*step).toFixed(2));
+
+  new Chart(document.getElementById('residHistChart'), {
+    type: 'bar',
+    data: { labels: histLabels, datasets: [{ label: 'Count', data: hist, backgroundColor: 'rgba(96,165,250,0.6)', borderColor: '#60a5fa', borderWidth: 1, borderRadius: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: GRID, ticks: { ...TICK_OPTS, maxTicksLimit: 6 } }, y: { grid: GRID, ticks: TICK_OPTS } } }
+  });
+
+  const scatterData = DATA.avp.map(d => ({ x: +d.p.toFixed(4), y: +d.a.toFixed(4) }));
+  const lineMax = Math.max(...DATA.avp.map(d => Math.max(d.a, d.p)));
+  new Chart(document.getElementById('scatterChart'), {
+    type: 'scatter',
+    data: {
+      datasets: [
+        { label: 'Points', data: scatterData, backgroundColor: 'rgba(167,139,250,0.4)', pointRadius: 3, pointHoverRadius: 5 },
+        { label: 'Perfect fit', data: [{x:0,y:0},{x:lineMax,y:lineMax}], type: 'line', borderColor: '#4ade80', borderWidth: 1.5, borderDash: [5,3], pointRadius: 0, backgroundColor: 'transparent' }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { x: { grid: GRID, ticks: TICK_OPTS, title: { display: true, text: 'Predicted', color: '#64748b', font: { size: 10 } } }, y: { grid: GRID, ticks: TICK_OPTS, title: { display: true, text: 'Actual', color: '#64748b', font: { size: 10 } } } } }
+  });
+}
+
+// ══════════════════════════════════════════════
+// PIPELINE STEPS
+// ══════════════════════════════════════════════
+function initPipeline() {
+  const steps = [
+    { icon: '🗄️', name: 'Raw Data', desc: '26K hourly records' },
+    { icon: '🧹', name: 'Preprocess', desc: 'Clean + resample' },
+    { icon: '⚙️', name: 'Features', desc: '21 engineered cols' },
+    { icon: '✂️', name: 'Train/Test', desc: '80/20 chrono split' },
+    { icon: '🌲', name: 'Random Forest', desc: '300 trees, depth 18' },
+    { icon: '📊', name: 'Evaluate', desc: 'RMSE · MAE · R²' },
+    { icon: '🔮', name: 'Forecast', desc: '48h recursive pred' },
+  ];
+  const wrap = document.getElementById('pipeline-wrap');
+  steps.forEach((s, i) => {
+    wrap.innerHTML += `<div class="pipe-step">
+      <div class="pipe-box"><div class="pipe-icon">${s.icon}</div><div class="pipe-name">${s.name}</div><div class="pipe-desc">${s.desc}</div></div>
+    </div>${i < steps.length-1 ? '<div class="pipe-arrow">→</div>' : ''}`;
+  });
+}
+
+// ══════════════════════════════════════════════
+// CODE FILES
+// ══════════════════════════════════════════════
+const CODE_FILES = [
+  { name: 'main.py', code: `<span class="cm"># main.py — Entry point — runs the full pipeline</span>
+<span class="kw">import</span> os, sys, json, time
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+<span class="kw">from</span> src.data_generator <span class="kw">import</span> save_raw_data
+<span class="kw">from</span> src.preprocess     <span class="kw">import</span> load_and_clean, save_processed
+<span class="kw">from</span> src.features       <span class="kw">import</span> engineer_features
+<span class="kw">from</span> src.model          <span class="kw">import</span> train_model, evaluate_model
+<span class="kw">from</span> src.forecast       <span class="kw">import</span> generate_forecast
+<span class="kw">from</span> src.visualize      <span class="kw">import</span> plot_all
+
+<span class="kw">def</span> <span class="fn">main</span>():
+    t0 = time.time()
+
+    <span class="cm"># Step 1: Generate / load data</span>
+    df_raw = save_raw_data(<span class="st">"data/raw/energy_data.csv"</span>)
+
+    <span class="cm"># Step 2: Preprocess</span>
+    df_clean = load_and_clean(<span class="st">"data/raw/energy_data.csv"</span>)
+
+    <span class="cm"># Step 3: Feature engineering</span>
+    df_feat = engineer_features(df_clean)
+
+    <span class="cm"># Step 4: Train</span>
+    model, X_test, y_test, y_pred = train_model(df_feat)
+
+    <span class="cm"># Step 5: Evaluate</span>
+    metrics = evaluate_model(y_test, y_pred)
+
+    <span class="cm"># Step 6: Forecast</span>
+    forecast_df = generate_forecast(model, df_feat, hours=<span class="nm">48</span>)
+    forecast_df.to_csv(<span class="st">"outputs/forecasts.csv"</span>)
+
+    <span class="cm"># Step 7: Visualize</span>
+    plot_all(y_test, y_pred, model, df_feat, forecast_df)
+
+    print(f<span class="st">"✅ Done in {time.time()-t0:.1f}s | R²={metrics['r2']:.4f}"</span>)
+
+<span class="kw">if</span> __name__ == <span class="st">"__main__"</span>:
+    main()` },
+  { name: 'src/preprocess.py', code: `<span class="cm"># src/preprocess.py — Data loading & cleaning</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">load_and_clean</span>(filepath: str) -> pd.DataFrame:
+    <span class="st">"""Load CSV, fix nulls, clip outliers, return clean df."""</span>
+    df = pd.read_csv(filepath, index_col=<span class="st">'datetime'</span>, parse_dates=<span class="nm">True</span>)
+    df.columns = [<span class="st">'energy_kwh'</span>]
+    df[<span class="st">'energy_kwh'</span>] = pd.to_numeric(df[<span class="st">'energy_kwh'</span>], errors=<span class="st">'coerce'</span>)
+
+    <span class="cm"># Handle missing values</span>
+    df.replace(<span class="nm">0.0</span>, np.nan, inplace=<span class="nm">True</span>)
+    df = df.ffill(limit=<span class="nm">3</span>)
+    df.interpolate(method=<span class="st">'linear'</span>, inplace=<span class="nm">True</span>)
+    df.dropna(inplace=<span class="nm">True</span>)
+
+    <span class="cm"># Remove outliers via IQR</span>
+    Q1, Q3 = df[<span class="st">'energy_kwh'</span>].quantile([<span class="nm">0.01</span>, <span class="nm">0.99</span>])
+    df = df[(df[<span class="st">'energy_kwh'</span>] >= Q1) & (df[<span class="st">'energy_kwh'</span>] <= Q3)]
+    <span class="kw">return</span> df` },
+  { name: 'src/features.py', code: `<span class="cm"># src/features.py — Feature engineering</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd, numpy <span class="kw">as</span> np
+
+FEATURE_COLS = [
+    <span class="st">'hour'</span>, <span class="st">'day_of_week'</span>, <span class="st">'month'</span>, <span class="st">'is_weekend'</span>, <span class="st">'quarter'</span>,
+    <span class="st">'hour_sin'</span>, <span class="st">'hour_cos'</span>, <span class="st">'dow_sin'</span>, <span class="st">'dow_cos'</span>,
+    <span class="st">'lag_1h'</span>, <span class="st">'lag_2h'</span>, <span class="st">'lag_3h'</span>, <span class="st">'lag_24h'</span>, <span class="st">'lag_48h'</span>, <span class="st">'lag_168h'</span>,
+    <span class="st">'rolling_mean_3h'</span>, <span class="st">'rolling_mean_24h'</span>, <span class="st">'rolling_std_24h'</span>,
+    <span class="st">'rolling_mean_7d'</span>, <span class="st">'rolling_max_24h'</span>, <span class="st">'rolling_min_24h'</span>,
+]
+
+<span class="kw">def</span> <span class="fn">engineer_features</span>(df):
+    df = df.copy()
+    <span class="cm"># Temporal</span>
+    df[<span class="st">'hour'</span>]        = df.index.hour
+    df[<span class="st">'day_of_week'</span>] = df.index.dayofweek
+    df[<span class="st">'month'</span>]       = df.index.month
+    df[<span class="st">'is_weekend'</span>]  = (df.index.dayofweek >= <span class="nm">5</span>).astype(int)
+    <span class="cm"># Cyclical encoding</span>
+    df[<span class="st">'hour_sin'</span>] = np.sin(<span class="nm">2</span>*np.pi*df[<span class="st">'hour'</span>]/<span class="nm">24</span>)
+    df[<span class="st">'hour_cos'</span>] = np.cos(<span class="nm">2</span>*np.pi*df[<span class="st">'hour'</span>]/<span class="nm">24</span>)
+    <span class="cm"># Lags</span>
+    <span class="kw">for</span> n <span class="kw">in</span> [<span class="nm">1</span>,<span class="nm">2</span>,<span class="nm">3</span>,<span class="nm">24</span>,<span class="nm">48</span>,<span class="nm">168</span>]:
+        df[f<span class="st">'lag_{n}h'</span>] = df[<span class="st">'energy_kwh'</span>].shift(n)
+    <span class="cm"># Rolling stats</span>
+    s = df[<span class="st">'energy_kwh'</span>].shift(<span class="nm">1</span>)
+    df[<span class="st">'rolling_mean_24h'</span>] = s.rolling(<span class="nm">24</span>).mean()
+    df[<span class="st">'rolling_std_24h'</span>]  = s.rolling(<span class="nm">24</span>).std()
+    df[<span class="st">'rolling_mean_7d'</span>]  = s.rolling(<span class="nm">168</span>).mean()
+    df.dropna(inplace=<span class="nm">True</span>)
+    <span class="kw">return</span> df` },
+  { name: 'src/model.py', code: `<span class="cm"># src/model.py — Model training & evaluation</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np, joblib, os
+<span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> RandomForestRegressor
+<span class="kw">from</span> sklearn.metrics  <span class="kw">import</span> mean_squared_error, r2_score
+
+<span class="kw">def</span> <span class="fn">train_model</span>(df):
+    X = df[FEATURE_COLS]; y = df[<span class="st">'energy_kwh'</span>]
+    <span class="cm"># IMPORTANT: chronological split, never shuffle!</span>
+    n = int(len(df) * <span class="nm">0.80</span>)
+    X_train, X_test = X.iloc[:n], X.iloc[n:]
+    y_train, y_test = y.iloc[:n], y.iloc[n:]
+
+    model = RandomForestRegressor(
+        n_estimators=<span class="nm">300</span>, max_depth=<span class="nm">18</span>,
+        min_samples_leaf=<span class="nm">4</span>, random_state=<span class="nm">42</span>, n_jobs=<span class="nm">-1</span>
+    )
+    model.fit(X_train, y_train)
+    y_pred = np.maximum(<span class="nm">0</span>, model.predict(X_test))
+
+    os.makedirs(<span class="st">"models"</span>, exist_ok=<span class="nm">True</span>)
+    joblib.dump(model, <span class="st">"models/energy_model.pkl"</span>)
+    <span class="kw">return</span> model, X_test, y_test, y_pred
+
+<span class="kw">def</span> <span class="fn">evaluate_model</span>(y_test, y_pred):
+    <span class="kw">return</span> {
+        <span class="st">'rmse'</span>: np.sqrt(mean_squared_error(y_test, y_pred)),
+        <span class="st">'r2'</span>:   r2_score(y_test, y_pred),
+        <span class="st">'mae'</span>:  np.mean(np.abs(y_test.values - y_pred)),
+        <span class="st">'mape'</span>: np.mean(np.abs((y_test.values-y_pred)/(y_test.values+<span class="nm">1e-9</span>)))*<span class="nm">100</span>
+    }` },
+  { name: 'src/forecast.py', code: `<span class="cm"># src/forecast.py — Recursive 48h forecasting</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd, numpy <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">generate_forecast</span>(model, df, hours=<span class="nm">48</span>):
+    history    = df[<span class="st">'energy_kwh'</span>].values[-<span class="nm">200</span>:].tolist()
+    current_dt = df.index[-<span class="nm">1</span>]
+    rows       = []
+
+    <span class="kw">for</span> _ <span class="kw">in</span> range(hours):
+        current_dt += pd.Timedelta(hours=<span class="nm">1</span>)
+        h  = current_dt.hour
+        dw = current_dt.dayofweek
+
+        row = {
+            <span class="st">'hour'</span>: h, <span class="st">'day_of_week'</span>: dw,
+            <span class="st">'is_weekend'</span>: int(dw >= <span class="nm">5</span>),
+            <span class="st">'hour_sin'</span>: np.sin(<span class="nm">2</span>*np.pi*h/<span class="nm">24</span>),
+            <span class="st">'hour_cos'</span>: np.cos(<span class="nm">2</span>*np.pi*h/<span class="nm">24</span>),
+            <span class="st">'lag_1h'</span>:  history[-<span class="nm">1</span>],
+            <span class="st">'lag_24h'</span>: history[-<span class="nm">24</span>] <span class="kw">if</span> len(history)>=<span class="nm">24</span> <span class="kw">else</span> history[-<span class="nm">1</span>],
+            <span class="cm"># ... (all 21 features)</span>
+        }
+        pred = max(<span class="nm">0.05</span>, model.predict(pd.DataFrame([row])[FEATURE_COLS])[<span class="nm">0</span>])
+        history.append(pred)
+        rows.append({<span class="st">'datetime'</span>: current_dt, <span class="st">'energy_kwh'</span>: pred})
+
+    <span class="kw">return</span> pd.DataFrame(rows).set_index(<span class="st">'datetime'</span>)` },
+  { name: 'src/visualize.py', code: `<span class="cm"># src/visualize.py — Professional dark-theme plots</span>
+<span class="kw">import</span> matplotlib
+matplotlib.use(<span class="st">'Agg'</span>)
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> seaborn <span class="kw">as</span> sns, os
+
+BG_DARK  = <span class="st">'#0d1117'</span>
+BG_PANEL = <span class="st">'#161b22'</span>
+TEXT_CLR = <span class="st">'#e6edf3'</span>
+
+<span class="kw">def</span> <span class="fn">plot_all</span>(y_test, y_pred, model, df, forecast_df):
+    <span class="fn">plot_actual_vs_predicted</span>(y_test, y_pred)
+    <span class="fn">plot_feature_importance</span>(model)
+    <span class="fn">plot_forecast</span>(forecast_df, df)
+    <span class="fn">plot_residuals</span>(y_test, y_pred)
+    <span class="fn">plot_heatmap</span>(df)
+
+<span class="kw">def</span> <span class="fn">plot_actual_vs_predicted</span>(y_test, y_pred):
+    fig, ax = plt.subplots(figsize=(<span class="nm">14</span>, <span class="nm">5</span>))
+    fig.patch.set_facecolor(BG_DARK); ax.set_facecolor(BG_PANEL)
+    ax.plot(y_test.values[:<span class="nm">200</span>], color=<span class="st">'#4FC3F7'</span>, label=<span class="st">'Actual'</span>)
+    ax.plot(y_pred[:<span class="nm">200</span>],       color=<span class="st">'#FF7043'</span>, linestyle=<span class="st">'--'</span>, label=<span class="st">'Predicted'</span>)
+    ax.legend(); ax.set_title(<span class="st">'Actual vs Predicted'</span>, color=TEXT_CLR)
+    plt.savefig(<span class="st">'images/actual_vs_predicted.png'</span>, dpi=<span class="nm">150</span>, bbox_inches=<span class="st">'tight'</span>)
+    plt.close()` }
+];
+
+let currentCodeIdx = 0;
+function showCodeFile(i, btn) {
+  currentCodeIdx = i;
+  document.querySelectorAll('#code-file-tabs .nav-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('code-fname').textContent = CODE_FILES[i].name;
+  document.getElementById('code-body').innerHTML = CODE_FILES[i].code;
+}
+function copyCurrentCode() {
+  const text = CODE_FILES[currentCodeIdx].code.replace(/<[^>]+>/g, '');
+  navigator.clipboard.writeText(text).catch(() => {});
+  event.target.textContent = 'Copied!';
+  event.target.style.color = '#4ade80';
+  setTimeout(() => { event.target.textContent = 'Copy'; event.target.style.color = ''; }, 2000);
+}
+
+// ══════════════════════════════════════════════
+// FILE TREE & DESCRIPTIONS
+// ══════════════════════════════════════════════
+function initFileTree() {
+  const tree = [
+    { indent: 0, icon: '📁', name: 'AI-Energy-Forecasting/', type: 'folder' },
+    { indent: 1, icon: '📁', name: 'data/', type: 'folder' },
+    { indent: 2, icon: '📁', name: 'raw/', type: 'folder', comment: '← original dataset' },
+    { indent: 2, icon: '📁', name: 'processed/', type: 'folder', comment: '← cleaned CSV' },
+    { indent: 1, icon: '📁', name: 'notebooks/', type: 'folder', comment: '← Jupyter notebooks' },
+    { indent: 1, icon: '📁', name: 'src/', type: 'folder' },
+    { indent: 2, icon: '🐍', name: '__init__.py', type: 'file' },
+    { indent: 2, icon: '🐍', name: 'data_generator.py', type: 'file', comment: '← synthetic data' },
+    { indent: 2, icon: '🐍', name: 'preprocess.py', type: 'file', comment: '← cleaning' },
+    { indent: 2, icon: '🐍', name: 'features.py', type: 'file', comment: '← engineering' },
+    { indent: 2, icon: '🐍', name: 'model.py', type: 'file', comment: '← RF training' },
+    { indent: 2, icon: '🐍', name: 'forecast.py', type: 'file', comment: '← 48h prediction' },
+    { indent: 2, icon: '🐍', name: 'visualize.py', type: 'file', comment: '← all charts' },
+    { indent: 1, icon: '📁', name: 'models/', type: 'folder' },
+    { indent: 2, icon: '💾', name: 'energy_model.pkl', type: 'file', comment: '← saved model' },
+    { indent: 1, icon: '📁', name: 'outputs/', type: 'folder' },
+    { indent: 2, icon: '📊', name: 'forecasts.csv', type: 'file', comment: '← predictions' },
+    { indent: 2, icon: '📋', name: 'metrics.txt', type: 'file', comment: '← RMSE R² scores' },
+    { indent: 1, icon: '📁', name: 'images/', type: 'folder', comment: '← saved PNGs (5 graphs)' },
+    { indent: 1, icon: '📁', name: 'dashboard/', type: 'folder', comment: '← HTML dashboard' },
+    { indent: 2, icon: '🌐', name: 'index.html', type: 'file', special: true, comment: '← open in browser' },
+    { indent: 2, icon: '📄', name: 'data.json', type: 'file', comment: '← chart data' },
+    { indent: 1, icon: '📁', name: 'docs/', type: 'folder', comment: '← architecture docs' },
+    { indent: 0, icon: '⭐', name: 'main.py', type: 'file', special: true, comment: '← run this!' },
+    { indent: 0, icon: '📋', name: 'requirements.txt', type: 'file', special: true },
+    { indent: 0, icon: '🙈', name: '.gitignore', type: 'file' },
+    { indent: 0, icon: '📖', name: 'README.md', type: 'file', special: true, comment: '← GitHub landing page' },
+  ];
+
+  const ft = document.getElementById('file-tree');
+  tree.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'tree-line';
+    div.style.paddingLeft = (item.indent * 20) + 'px';
+    const nameClass = item.type === 'folder' ? 'tree-folder' : item.special ? 'tree-file special' : 'tree-file';
+    div.innerHTML = `<span>${item.icon}</span><span class="${nameClass}">${item.name}</span>${item.comment ? `<span class="tree-comment">${item.comment}</span>` : ''}`;
+    ft.appendChild(div);
+  });
+
+  const descs = [
+    { icon: '🐍', title: 'src/ — Source Modules', text: 'Each Python module handles one step: data_generator makes synthetic data, preprocess cleans it, features engineers 21 columns, model trains Random Forest, forecast does 48h recursive prediction, visualize saves 5 dark-theme charts.' },
+    { icon: '📊', title: 'outputs/ — Results', text: 'forecasts.csv contains 48 rows of predicted hourly kWh. metrics.txt stores RMSE=0.1525, MAE=0.1216, R²=0.9625, MAPE=12.9%.' },
+    { icon: '🌐', title: 'dashboard/ — This Page!', text: 'index.html is the browser dashboard you\'re viewing right now. All real data from the Python pipeline is embedded as JSON. Open it directly in any browser — no server needed.' },
+    { icon: '🖼️', title: 'images/ — Saved Graphs', text: '5 PNG charts: actual_vs_predicted.png, feature_importance.png, forecast_48h.png, residuals.png, heatmap.png. Saved at 150 DPI with dark theme. Upload to GitHub for visual proof.' },
+    { icon: '📖', title: 'README.md — GitHub Profile', text: 'Full professional README with badges, screenshots, installation guide, results table, and learning outcomes. This is what recruiters see first on your GitHub.' },
+  ];
+
+  const fd = document.getElementById('folder-descs');
+  descs.forEach(d => {
+    fd.innerHTML += `<div class="chart-card" style="padding:16px 18px;margin-bottom:10px">
+      <div style="font-size:18px;margin-bottom:6px">${d.icon}</div>
+      <div class="chart-title" style="margin-bottom:6px">${d.title}</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.7">${d.text}</div>
+    </div>`;
+  });
+}
+
+// Git commands
+function initGitCmds() {
+  document.getElementById('git-cmds').innerHTML = `<span class="cm"># 1. Initialize Git in your project folder</span>
+git init
+git add .
+git commit -m <span class="st">"feat: initial project scaffold and requirements"</span>
+
+<span class="cm"># 2. Create repo on GitHub, then connect</span>
+git remote add origin https://github.com/YOUR_USERNAME/ai-energy-consumption-forecasting.git
+git branch -M main
+git push -u origin main
+
+<span class="cm"># 3. After each phase — commit with descriptive message</span>
+git add .
+git commit -m <span class="st">"data: add synthetic energy generator (26K records)"</span>
+git push
+
+git add .
+git commit -m <span class="st">"feat: preprocessing pipeline — null handling, IQR clipping"</span>
+git push
+
+git add .
+git commit -m <span class="st">"feat: 21 engineered features — lag, rolling, cyclical encoding"</span>
+git push
+
+git add .
+git commit -m <span class="st">"feat: train RandomForest 300 trees — R²=0.9625, RMSE=0.1525"</span>
+git push
+
+git add .
+git commit -m <span class="st">"feat: 48h recursive forecast, saved to outputs/forecasts.csv"</span>
+git push
+
+git add .
+git commit -m <span class="st">"viz: 5 dark-theme charts + HTML dashboard with live charts"</span>
+git push
+
+git add .
+git commit -m <span class="st">"docs: complete README with badges, results, screenshots"</span>
+git push
+
+<span class="cm"># 4. Tag version 1.0 release</span>
+git tag -a v1.0 -m <span class="st">"AI Energy Forecasting v1.0 — R²=0.9625"</span>
+git push origin v1.0
+
+<span class="cm"># 5. Add GitHub Topics (do this in GitHub UI):</span>
+<span class="cm"># machine-learning  energy-forecasting  time-series</span>
+<span class="cm"># smart-cities  python  scikit-learn  random-forest</span>
+<span class="cm"># climate-tech  data-science  student-project</span>`;
+}
+
+function copyGitCmds() {
+  const text = document.getElementById('git-cmds').innerText;
+  navigator.clipboard.writeText(text).catch(() => {});
+  event.target.textContent = 'Copied!';
+  event.target.style.color = '#4ade80';
+  setTimeout(() => { event.target.textContent = 'Copy'; event.target.style.color = ''; }, 2000);
+}
+
+// ══════════════════════════════════════════════
+// FADE-IN ANIMATION
+// ══════════════════════════════════════════════
+function triggerFadeIns() {
+  setTimeout(() => {
+    document.querySelectorAll('.fade-in:not(.visible)').forEach(el => {
+      el.classList.add('visible');
+    });
+  }, 50);
+}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => obs.observe(el));
+
+// ══════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════
+window.addEventListener('load', () => {
+  initMetrics();
+  initAvpChart();
+  initHistChart();
+  initForecastChart();
+  initHeatmap();
+  initFeatureImportance();
+  initResiduals();
+  initPipeline();
+  initFileTree();
+  initGitCmds();
+  showCodeFile(0, document.querySelector('#code-file-tabs .nav-tab'));
+  triggerFadeIns();
+});
+</script>
+</body>
+</html>

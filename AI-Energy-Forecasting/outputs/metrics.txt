@@ -1,0 +1,5 @@
+=== Model Evaluation Metrics ===
+RMSE  : 0.1525 kWh
+MAE   : 0.1216 kWh
+R²    : 0.9625
+MAPE  : 12.90%
